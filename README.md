@@ -75,6 +75,21 @@ target runs, the scored case also has `output`.
 
 Write your own by implementing the one-callback `saiten_scorer` behaviour.
 
+### LLM-as-judge
+
+Deterministic scorers gate format and string-matchable correctness for free.
+To grade open-ended quality, `saiten_scorer_judge` calls a `saiten_judge`:
+
+```erlang
+{saiten_scorer_judge, #{judge => my_judge, criteria => ~"factually correct and concise"}}
+```
+
+A judge reads the case and returns `#{score, passed, reason}`. saiten ships no
+LLM client - `saiten_judge_stub` backs the tests, and the
+[getting-started guide](docs/getting-started.md) shows a judge that wraps a
+`gakudan_llm` backend. Keeping the client out of saiten core preserves the
+zero-dependency guarantee.
+
 ## Datasets and sinks
 
 - Datasets: `saiten_dataset_terms` (inline), `saiten_dataset_json` (a JSON array
@@ -84,10 +99,9 @@ Write your own by implementing the one-callback `saiten_scorer` behaviour.
 
 ## Roadmap
 
-Deferred from this lean core, in rough order: LLM-as-judge scorers (a `judge`
-behaviour with a stub and an optional gakudan_llm adapter), telemetry spans,
-audit-grade hash-chained scorecards for regulated evidence, and embedding-based
-semantic scorers.
+Deferred, in rough order: telemetry spans, audit-grade hash-chained scorecards
+for regulated evidence (AI Act Annex IV), and embedding-based semantic scorers.
+LLM-as-judge shipped in v0.2 (see `saiten_scorer_judge`).
 
 ## License
 

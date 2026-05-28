@@ -20,3 +20,4 @@ with a new one.
 | ADR | Title |
 | --- | --- |
 | [0001](0001-eval-primitives.md) | Eval primitives |
+| [0002](0002-llm-judge.md) | LLM-as-judge scorer |
