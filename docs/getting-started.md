@@ -101,6 +101,64 @@ case saiten:compare(Baseline, Current, #{tolerance => 0.02}) of
 end.
 ```
 
+## Grading quality with an LLM judge
+
+Deterministic scorers cannot grade an open-ended answer. `saiten_scorer_judge`
+delegates to a `saiten_judge` - a module that reads the case and returns a
+verdict `#{score, passed, reason}`:
+
+```erlang
+{saiten_scorer_judge, #{
+    judge => {my_judge, #{model => ~"claude-sonnet-4-6"}},
+    criteria => ~"factually correct, concise, no hallucinated detail",
+    pass_threshold => 0.7
+}}
+```
+
+saiten ships `saiten_judge_stub` (deterministic, for tests) but no LLM client.
+A real judge lives in your application and wraps whatever model client you have.
+Here is one over a `gakudan_llm` backend:
+
+```erlang
+-module(my_judge).
+-behaviour(saiten_judge).
+-export([judge/2]).
+
+judge(Req, Opts) ->
+    Prompt = iolist_to_binary([
+        "Grade the answer against the criteria.\n",
+        "Criteria: ", b(maps:get(criteria, Req, ~"")), "\n",
+        "Question: ", b(maps:get(input, Req, undefined)), "\n",
+        "Answer: ", b(maps:get(output, Req, undefined)), "\n",
+        "Reference: ", b(maps:get(expected, Req, undefined)), "\n",
+        "Reply with JSON only: {\"score\": <0.0-1.0>, \"reason\": \"...\"}."
+    ]),
+    Request = #{
+        model => maps:get(model, Opts, ~"claude-sonnet-4-6"),
+        system => ~"You are a strict, fair grader.",
+        tools => [],
+        messages => [#{role => ~"user", content => Prompt}]
+    },
+    case gakudan_llm_anthropic:complete(Request, Opts) of
+        {ok, #{content := Content}} ->
+            #{~"score" := Score} = V = json:decode(first_text(Content)),
+            {ok, #{score => Score, reason => maps:get(~"reason", V, ~"")}};
+        {error, _} = Error ->
+            Error
+    end.
+
+first_text([#{type := text, text := T} | _]) -> T;
+first_text([_ | Rest]) -> first_text(Rest);
+first_text([]) -> ~"".
+
+b(undefined) -> ~"";
+b(X) when is_binary(X) -> X.
+```
+
+A judge that returns `{error, _}` or crashes fails only that case, never the
+run. Keep deterministic scorers for CI gating (free, offline) and reserve the
+judge for the suites where answer quality is the thing under test.
+
 ## Datasets from files
 
 ```erlang
