@@ -1,0 +1,10 @@
+{application, saiten, [
+    {description, "Eval and scoring primitives for LLM and agent systems on the BEAM"},
+    {vsn, "git"},
+    {registered, []},
+    {applications, [kernel, stdlib]},
+    {env, []},
+    {modules, []},
+    {licenses, ["MIT"]},
+    {links, [{"GitHub", "https://github.com/Taure/saiten"}]}
+]}.

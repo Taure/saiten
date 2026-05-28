@@ -1,0 +1,54 @@
+-module(saiten_scorer_numeric).
+-moduledoc """
+Parses `output` as a number and passes when it satisfies the configured bounds.
+
+Opts (all optional; all given bounds must hold):
+- `min => number()` - lower bound (inclusive).
+- `max => number()` - upper bound (inclusive).
+- `equals => number()` - target value.
+- `tolerance => number()` - allowed absolute difference for `equals` (default `0.0`).
+""".
+-behaviour(saiten_scorer).
+
+-export([score/2]).
+
+-spec score(saiten:eval_case(), map()) -> saiten:score().
+score(Case, Opts) ->
+    case to_number(maps:get(output, Case, undefined)) of
+        {ok, N} ->
+            saiten_scorer:bool(in_range(N, Opts), #{value => N});
+        error ->
+            saiten_scorer:bool(false, #{
+                error => not_a_number, got => maps:get(output, Case, undefined)
+            })
+    end.
+
+to_number(N) when is_number(N) ->
+    {ok, N};
+to_number(B) when is_binary(B) ->
+    try
+        {ok, parse(string:trim(B))}
+    catch
+        _:_ -> error
+    end;
+to_number(_) ->
+    error.
+
+parse(B) ->
+    Str = unicode:characters_to_list(B),
+    case string:to_float(Str) of
+        {F, []} ->
+            F;
+        _ ->
+            {I, []} = string:to_integer(Str),
+            I
+    end.
+
+in_range(N, Opts) ->
+    MinOk = check(maps:find(min, Opts), fun(M) -> N >= M end),
+    MaxOk = check(maps:find(max, Opts), fun(M) -> N =< M end),
+    EqOk = check(maps:find(equals, Opts), fun(E) -> abs(N - E) =< maps:get(tolerance, Opts, 0.0) end),
+    MinOk andalso MaxOk andalso EqOk.
+
+check(error, _Pred) -> true;
+check({ok, V}, Pred) -> Pred(V).
