@@ -99,9 +99,10 @@ zero-dependency guarantee.
 
 ## Roadmap
 
+The LLM-as-judge scorer (`saiten_scorer_judge`) is shipped (see above).
+
 Deferred, in rough order: telemetry spans, audit-grade hash-chained scorecards
 for regulated evidence (AI Act Annex IV), and embedding-based semantic scorers.
-LLM-as-judge shipped in v0.2 (see `saiten_scorer_judge`).
 
 ## License
 
