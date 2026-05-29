@@ -4,6 +4,30 @@ Working agreement for agents and contributors on **saiten** (採点, "scoring") 
 eval and scoring primitives for LLM and agent systems on the BEAM. A small,
 zero-dependency OTP library: no Nova, no DSL, bring-your-own everything.
 
+## Ecosystem
+
+Part of a BEAM-native multi-agent stack (all under https://github.com/Taure):
+
+- **[gakudan](https://github.com/Taure/gakudan)** - agent orchestration
+  runtime: per-run supervision, pluggable routers/tools/LLM-backends, MCP
+  *client*, persistence, streaming, guardrails, audit, cost budgets.
+- **saiten** - runtime-agnostic eval/scoring + CI gate: grades any output (a
+  gakudan run, a raw API call, a Claude Code transcript) with deterministic +
+  LLM-judge scorers.
+- **[madoguchi](https://github.com/Taure/madoguchi)** - MCP *server* framework:
+  expose any BEAM service as MCP tools; the server counterpart to gakudan's MCP
+  client.
+- **[sekisho](https://github.com/Taure/sekisho)** - LLM gateway / control plane:
+  virtual keys, cost ledger, budgets, and audit in front of Anthropic / Gemini
+  / Vertex.
+
+Gakudan sister libs: **gakudan_metrics**, **gakudan_otel**, **gakudan_tickets**
+(+ **gakudan_tickets_github**), **gakudan_liveboard**.
+
+**This repo** is the eval / governance layer. Runtime-agnostic on purpose: it
+depends on none of the others and grades all of them - plus raw provider calls
+and Claude Code transcripts - and gates CI.
+
 ## Design pillars
 
 - **Primitives, not a framework.** Three behaviours (scorer, dataset, sink) and
