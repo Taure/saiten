@@ -18,8 +18,11 @@ Part of a BEAM-native multi-agent stack (all under https://github.com/Taure):
   expose any BEAM service as MCP tools; the server counterpart to gakudan's MCP
   client.
 - **[sekisho](https://github.com/Taure/sekisho)** - LLM gateway / control plane:
-  virtual keys, cost ledger, budgets, and audit in front of Anthropic / Gemini
-  / Vertex.
+  virtual keys, budgets, and audit in front of Anthropic + OpenAI (chat **and
+  embeddings**) + Vertex.
+- **[bunko](https://github.com/Taure/bunko)** - agent memory + RAG (pgvector).
+- **[banto](https://github.com/Taure/banto)** - multi-agent repo concierge; the
+  showcase consumer that wires the pillars together.
 
 Gakudan sister libs: **gakudan_metrics**, **gakudan_otel**, **gakudan_tickets**
 (+ **gakudan_tickets_github**), **gakudan_liveboard**.
@@ -46,11 +49,13 @@ and Claude Code transcripts - and gates CI.
 ## Scope - what belongs here
 
 - **In:** the three behaviours; the parallel runner; deterministic scorers
-  (exact, contains, regex, json, numeric); dataset loaders (terms, json, jsonl);
-  sinks (console, json); the threshold gate + baseline comparison.
-- **Out (deferred):** LLM-as-judge scorers (a `judge` behaviour + stub +
-  optional gakudan_llm adapter); audit-grade hash-chained scorecards; telemetry;
-  YAML datasets (needs a dep); embedding/semantic similarity.
+  (exact, contains, regex, json, numeric); the LLM-as-judge scorer
+  (`saiten_scorer_judge` + the `saiten_judge` behaviour + `saiten_judge_stub`,
+  client-agnostic - wrap a `gakudan_llm` backend yourself); dataset loaders
+  (terms, json, jsonl); sinks (console, json); the threshold gate + baseline
+  comparison.
+- **Out (deferred):** audit-grade hash-chained scorecards; telemetry; YAML
+  datasets (needs a dep); embedding/semantic similarity.
 - **Out forever:** anything that warps the library for a single consumer, or a
   bundled LLM client. saiten grades outputs; producing them is the caller's job
   (pass a `target` fun).
