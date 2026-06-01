@@ -59,6 +59,7 @@ A **suite** wires together:
 | `scorers` | a list of `saiten_scorer` refs run against every case |
 | `threshold` | the gate: `min_pass_rate` and/or `min_mean_score` |
 | `concurrency` | max cases in flight (default: schedulers online) |
+| `sinks` | optional list of `saiten_sink` refs the scorecard is written to after the run |
 
 A **case** is `#{id, input, expected, metadata}` (all optional). After the
 target runs, the scored case also has `output`.
