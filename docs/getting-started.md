@@ -68,10 +68,13 @@ Suite = #{
 
 ```erlang
 #{
-    name    => arithmetic,
-    cases   => [#{id => 1, output => ~"4", passed => true, scores => [...]}, ...],
-    summary => #{n => 2, n_passed => 2, pass_rate => 1.0, mean_score => 1.0, ...},
-    passed  => true
+    name         => arithmetic,
+    cases        => [#{id => 1, output => ~"4", passed => true, scores => [...]}, ...],
+    summary      => #{n => 2, n_passed => 2, pass_rate => 1.0, mean_score => 1.0,
+                      by_scorer => #{}, duration_ms => 1},
+    threshold    => #{min_pass_rate => 1.0},
+    passed       => true,
+    generated_at => 1234567890
 }
 ```
 
