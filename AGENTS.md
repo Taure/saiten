@@ -52,8 +52,8 @@ and Claude Code transcripts - and gates CI.
   (exact, contains, regex, json, numeric); the LLM-as-judge scorer
   (`saiten_scorer_judge` + the `saiten_judge` behaviour + `saiten_judge_stub`,
   client-agnostic - wrap a `gakudan_llm` backend yourself); dataset loaders
-  (terms, json, jsonl); sinks (console, json); the threshold gate + baseline
-  comparison.
+  (terms, json, jsonl); sinks (console, json, JUnit XML); the threshold gate +
+  baseline comparison.
 - **Out (deferred):** audit-grade hash-chained scorecards; telemetry; YAML
   datasets (needs a dep); embedding/semantic similarity.
 - **Out forever:** anything that warps the library for a single consumer, or a

@@ -96,7 +96,8 @@ zero-dependency guarantee.
 - Datasets: `saiten_dataset_terms` (inline), `saiten_dataset_json` (a JSON array
   or `.jsonl` file, one case per line).
 - Sinks: `saiten_sink_console` (summary to stdout), `saiten_sink_json` (write
-  the scorecard as JSON - the baseline format for `saiten:compare/3`).
+  the scorecard as JSON - the baseline format for `saiten:compare/3`),
+  `saiten_sink_junit` (JUnit XML for CI test reports).
 
 ## Roadmap
 
