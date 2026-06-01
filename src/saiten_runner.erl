@@ -90,14 +90,21 @@ finalise(Case, {error, Reason}) ->
 summarise(CaseScores, Scorers, DurationMs) ->
     N = length(CaseScores),
     NPassed = length([1 || #{passed := true} <- CaseScores]),
+    Passes = [pass_indicator(C) || C <- CaseScores],
+    CaseMeans = [mean_case_score(C) || C <- CaseScores],
     #{
         n => N,
         n_passed => NPassed,
         pass_rate => ratio(NPassed, N),
-        mean_score => mean([mean_case_score(C) || C <- CaseScores]),
+        mean_score => mean(CaseMeans),
+        pass_rate_ci => saiten_stats:bootstrap_ci(Passes),
+        mean_score_ci => saiten_stats:bootstrap_ci(CaseMeans),
         by_scorer => by_scorer(CaseScores, Scorers),
         duration_ms => DurationMs
     }.
+
+pass_indicator(#{passed := true}) -> 1.0;
+pass_indicator(_) -> 0.0.
 
 mean_case_score(#{scores := []}) -> 0.0;
 mean_case_score(#{scores := Scores}) -> mean([S || #{score := S} <- Scores]).

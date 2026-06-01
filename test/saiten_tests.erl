@@ -143,3 +143,56 @@ compare_within_tolerance_test() ->
     Base = #{summary => #{pass_rate => 0.9, mean_score => 0.9}},
     Cur = #{summary => #{pass_rate => 0.89, mean_score => 0.9}},
     ?assertEqual(ok, saiten:compare(Base, Cur, #{tolerance => 0.02})).
+
+%% --- compare with confidence intervals ---
+
+compare_ci_absorbs_noise_test() ->
+    Base = #{
+        summary => #{
+            pass_rate => 0.9,
+            mean_score => 0.9,
+            pass_rate_ci => {0.7, 1.0},
+            mean_score_ci => {0.7, 1.0}
+        }
+    },
+    Cur = #{summary => #{pass_rate => 0.75, mean_score => 0.75}},
+    ?assertEqual(ok, saiten:compare(Base, Cur, #{})).
+
+compare_ci_flags_below_lower_bound_test() ->
+    Base = #{
+        summary => #{
+            pass_rate => 0.9,
+            mean_score => 0.9,
+            pass_rate_ci => {0.8, 1.0},
+            mean_score_ci => {0.8, 1.0}
+        }
+    },
+    Cur = #{summary => #{pass_rate => 0.7, mean_score => 0.9}},
+    ?assertMatch(
+        {regressed, #{deltas := [{pass_rate, 0.9, 0.7}]}}, saiten:compare(Base, Cur, #{})
+    ).
+
+summary_has_cis_test() ->
+    {ok, #{summary := S}} = saiten:run(#{
+        dataset => [
+            #{id => 1, output => ~"a", expected => ~"a"},
+            #{id => 2, output => ~"b", expected => ~"c"}
+        ],
+        scorers => [saiten_scorer_exact]
+    }),
+    ?assertMatch(#{pass_rate_ci := {_, _}, mean_score_ci := {_, _}}, S).
+
+json_roundtrip_preserves_ci_test() ->
+    {ok, SC} = saiten:run(#{
+        name => rt,
+        dataset => [
+            #{id => 1, output => ~"a", expected => ~"a"},
+            #{id => 2, output => ~"b", expected => ~"c"}
+        ],
+        scorers => [saiten_scorer_exact]
+    }),
+    Path = filename:join("/tmp", "saiten_ci_rt.json"),
+    ok = saiten_sink_json:write(SC, #{path => Path}),
+    {ok, Baseline} = saiten_sink_json:read(Path),
+    ?assertMatch(#{summary := #{pass_rate_ci := {_, _}, mean_score_ci := {_, _}}}, Baseline),
+    file:delete(Path).

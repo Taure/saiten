@@ -104,6 +104,13 @@ case saiten:compare(Baseline, Current, #{tolerance => 0.02}) of
 end.
 ```
 
+Every scorecard carries bootstrap confidence intervals (`pass_rate_ci`,
+`mean_score_ci`) on its summary. When the baseline has them, `compare/3` flags a
+regression only when the current metric falls below the baseline interval's
+lower bound (minus `tolerance`), so run-to-run noise inside the interval is not
+flagged. See [ADR 0004](adr/0004-bootstrap-confidence-intervals.md). The
+convenience wrapper `saiten:assert_no_regression/1` mirrors `assert_passed/1`.
+
 ## Grading quality with an LLM judge
 
 Deterministic scorers cannot grade an open-ended answer. `saiten_scorer_judge`

@@ -35,7 +35,7 @@ read(Path) ->
 %% --- encode ---
 
 to_json_safe(M) when is_map(M) ->
-    maps:from_list([{key(K), to_json_safe(V)} || K := V <- M]);
+    maps:from_list([{key(K), to_json_safe(ci_value(K, V))} || K := V <- M]);
 to_json_safe(L) when is_list(L) ->
     [to_json_safe(E) || E <- L];
 to_json_safe(B) when is_binary(B) ->
@@ -59,22 +59,40 @@ key(K) when is_atom(K) -> atom_to_binary(K);
 key(K) when is_binary(K) -> K;
 key(K) -> iolist_to_binary(io_lib:format("~tp", [K])).
 
+ci_value(K, {Lo, Hi}) when K =:= pass_rate_ci; K =:= mean_score_ci -> [Lo, Hi];
+ci_value(_K, V) -> V.
+
 %% --- decode (compare subset) ---
 
 from_json(M) when is_map(M) ->
     Summary = maps:get(~"summary", M, #{}),
+    Base = #{
+        n => round(num(maps:get(~"n", Summary, 0))),
+        n_passed => round(num(maps:get(~"n_passed", Summary, 0))),
+        pass_rate => num(maps:get(~"pass_rate", Summary, 0)),
+        mean_score => num(maps:get(~"mean_score", Summary, 0)),
+        by_scorer => #{},
+        duration_ms => 0
+    },
+    WithCis = add_ci(
+        mean_score_ci,
+        ~"mean_score_ci",
+        Summary,
+        add_ci(
+            pass_rate_ci, ~"pass_rate_ci", Summary, Base
+        )
+    ),
     #{
         name => maps:get(~"name", M, unnamed),
         passed => maps:get(~"passed", M, false),
-        summary => #{
-            n => round(num(maps:get(~"n", Summary, 0))),
-            n_passed => round(num(maps:get(~"n_passed", Summary, 0))),
-            pass_rate => num(maps:get(~"pass_rate", Summary, 0)),
-            mean_score => num(maps:get(~"mean_score", Summary, 0)),
-            by_scorer => #{},
-            duration_ms => 0
-        }
+        summary => WithCis
     }.
+
+add_ci(Key, JsonKey, Summary, Acc) ->
+    case maps:find(JsonKey, Summary) of
+        {ok, [Lo, Hi]} when is_number(Lo), is_number(Hi) -> Acc#{Key => {num(Lo), num(Hi)}};
+        _ -> Acc
+    end.
 
 num(N) when is_number(N) -> float(N);
 num(_) -> 0.0.
