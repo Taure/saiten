@@ -162,6 +162,25 @@ A judge that returns `{error, _}` or crashes fails only that case, never the
 run. Keep deterministic scorers for CI gating (free, offline) and reserve the
 judge for the suites where answer quality is the thing under test.
 
+### Self-consistency
+
+A single judge sample is noisy. To stabilise a judge-based gate, run the judge
+several times per case and reduce the scores:
+
+```erlang
+{saiten_scorer_judge, #{
+    judge => my_judge,
+    criteria => ~"factually correct, concise",
+    epochs => 5,
+    reducer => mean,            %% mean | median | majority | fun(([number()]) -> number())
+    pass_threshold => 0.6
+}}
+```
+
+With `epochs > 1` the reduced score decides `passed` against `pass_threshold`.
+This trades API calls for variance reduction. See
+[ADR 0003](adr/0003-self-consistency.md).
+
 ## Datasets from files
 
 ```erlang

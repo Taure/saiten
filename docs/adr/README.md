@@ -21,3 +21,4 @@ with a new one.
 | --- | --- |
 | [0001](0001-eval-primitives.md) | Eval primitives |
 | [0002](0002-llm-judge.md) | LLM-as-judge scorer |
+| [0003](0003-self-consistency.md) | Self-consistency for the judge path |

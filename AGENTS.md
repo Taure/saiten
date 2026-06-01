@@ -33,8 +33,8 @@ and Claude Code transcripts - and gates CI.
 
 ## Design pillars
 
-- **Primitives, not a framework.** Three behaviours (scorer, dataset, sink) and
-  a parallel runner.
+- **Primitives, not a framework.** Four behaviours (scorer, judge, dataset,
+  sink) and a parallel runner.
 - **Runtime-agnostic.** A case is `#{input, output, expected, metadata}`. saiten
   grades any output - a gakudan run, a raw API call, or a recorded transcript
   (including Claude Code sessions). It is not tied to any agent runtime.
@@ -87,8 +87,8 @@ rebar3 ex_doc       # fix any new warnings
 
 ## Extension points (behaviours)
 
-`saiten_scorer`, `saiten_dataset`, `saiten_sink`. Implement one in your own
-module and pass it via the suite; the built-ins are the reference
+`saiten_scorer`, `saiten_judge`, `saiten_dataset`, `saiten_sink`. Implement one
+in your own module and pass it via the suite; the built-ins are the reference
 implementations.
 
 ## Decisions live in ADRs

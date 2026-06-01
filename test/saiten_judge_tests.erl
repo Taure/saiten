@@ -75,3 +75,43 @@ judge_crash_is_isolated_test() ->
 resolve_test() ->
     ?assertEqual({m, #{}}, saiten_judge:resolve(m)),
     ?assertEqual({m, #{a => 1}}, saiten_judge:resolve({m, #{a => 1}})).
+
+%% --- self-consistency (multi-epoch) ---
+
+epochs_mean_reducer_test() ->
+    ok = seq_judge:start([#{score => 1.0}, #{score => 0.0}, #{score => 1.0}, #{score => 1.0}]),
+    Result = saiten_scorer_judge:score(
+        #{output => ~"x"},
+        #{judge => seq_judge, epochs => 4, reducer => mean, pass_threshold => 0.6}
+    ),
+    ?assertMatch(#{score := 0.75, passed := true, detail := #{epochs := 4, n_ok := 4}}, Result),
+    ok = seq_judge:stop().
+
+epochs_majority_reducer_test() ->
+    ok = seq_judge:start([#{score => 0.0}, #{score => 1.0}, #{score => 1.0}]),
+    Result = saiten_scorer_judge:score(
+        #{output => ~"x"},
+        #{judge => seq_judge, epochs => 3, reducer => majority, pass_threshold => 0.5}
+    ),
+    ?assertMatch(#{score := 1.0, passed := true}, Result),
+    ok = seq_judge:stop().
+
+epochs_majority_fails_when_minority_passes_test() ->
+    ok = seq_judge:start([#{score => 1.0}, #{score => 0.0}, #{score => 0.0}]),
+    Result = saiten_scorer_judge:score(
+        #{output => ~"x"},
+        #{judge => seq_judge, epochs => 3, reducer => majority, pass_threshold => 0.5}
+    ),
+    ?assertMatch(#{score := +0.0, passed := false}, Result),
+    ok = seq_judge:stop().
+
+epochs_all_errors_is_failed_test() ->
+    Ref = {saiten_judge_stub, #{error => timeout}},
+    Result = saiten_scorer_judge:score(#{output => ~"x"}, #{judge => Ref, epochs => 3}),
+    ?assertMatch(#{passed := false, detail := {judge_error, {all_failed, _}}}, Result).
+
+epochs_default_single_test() ->
+    Result = saiten_scorer_judge:score(
+        #{output => ~"x"}, #{judge => saiten_judge_stub, epochs => 1}
+    ),
+    ?assertMatch(#{passed := true, score := 1.0}, Result).
