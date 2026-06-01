@@ -111,6 +111,28 @@ lower bound (minus `tolerance`), so run-to-run noise inside the interval is not
 flagged. See [ADR 0004](adr/0004-bootstrap-confidence-intervals.md). The
 convenience wrapper `saiten:assert_no_regression/1` mirrors `assert_passed/1`.
 
+## Per-scorer gating and weighting
+
+The default gate fails a case unless every scorer passes. To target individual
+scorers - "format must pass, quality should average 0.7, exact-match is advisory"
+- use `by_scorer` and `weights` in the threshold:
+
+```erlang
+threshold => #{
+    min_pass_rate => 1.0,
+    by_scorer => #{
+        my_format_scorer  => #{min_pass_rate => 1.0},
+        my_quality_scorer => #{min_mean_score => 0.7},
+        saiten_scorer_exact => #{advisory => true}   %% reported, never gates
+    },
+    weights => #{my_quality_scorer => 2.0}            %% weights the composite mean_score
+}
+```
+
+An `advisory` scorer is excluded from the case-pass decision and the per-scorer
+gate; `weights` make `mean_score` (and its CI) a weighted mean. See
+[ADR 0005](adr/0005-per-scorer-gate.md).
+
 ## Grading quality with an LLM judge
 
 Deterministic scorers cannot grade an open-ended answer. `saiten_scorer_judge`

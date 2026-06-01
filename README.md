@@ -57,7 +57,7 @@ A **suite** wires together:
 | `dataset` | where cases come from - a `saiten_dataset` ref or an inline `[case()]` |
 | `target` | optional `fun((case()) -> output())`; the system under test. If omitted, each case must already carry `output` |
 | `scorers` | a list of `saiten_scorer` refs run against every case |
-| `threshold` | the gate: `min_pass_rate` and/or `min_mean_score` |
+| `threshold` | the gate: `min_pass_rate`, `min_mean_score`, per-scorer `by_scorer` thresholds (incl. `advisory`), and scorer `weights` |
 | `concurrency` | max cases in flight (default: schedulers online) |
 | `sinks` | optional list of `saiten_sink` refs the scorecard is written to after the run |
 

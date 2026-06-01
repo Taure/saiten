@@ -31,6 +31,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
     dataset_ref/0,
     sink_ref/0,
     threshold/0,
+    scorer_threshold/0,
     suite/0,
     case_score/0,
     summary/0,
@@ -55,7 +56,18 @@ ok = saiten:assert_passed({ok, Scorecard}).
 -type dataset_ref() :: module() | {module(), map()} | [eval_case()].
 -type sink_ref() :: module() | {module(), map()}.
 
--type threshold() :: #{min_pass_rate => float(), min_mean_score => float()}.
+-type threshold() :: #{
+    min_pass_rate => float(),
+    min_mean_score => float(),
+    by_scorer => #{module() => scorer_threshold()},
+    weights => #{module() => number()}
+}.
+
+-type scorer_threshold() :: #{
+    min_pass_rate => float(),
+    min_mean_score => float(),
+    advisory => boolean()
+}.
 
 -type suite() :: #{
     name => term(),

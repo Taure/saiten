@@ -23,3 +23,4 @@ with a new one.
 | [0002](0002-llm-judge.md) | LLM-as-judge scorer |
 | [0003](0003-self-consistency.md) | Self-consistency for the judge path |
 | [0004](0004-bootstrap-confidence-intervals.md) | Bootstrap confidence intervals |
+| [0005](0005-per-scorer-gate.md) | Per-scorer thresholds and weighting |
