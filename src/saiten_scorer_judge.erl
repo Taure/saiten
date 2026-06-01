@@ -30,8 +30,8 @@ score(Case, Opts) ->
 to_score(Verdict, Opts) ->
     Score = maps:get(score, Verdict),
     Passed =
-        case maps:find(passed, Verdict) of
-            {ok, P} -> P;
-            error -> Score >= maps:get(pass_threshold, Opts, 0.5)
+        case Verdict of
+            #{passed := P} -> P;
+            _ -> Score >= maps:get(pass_threshold, Opts, 0.5)
         end,
     #{score => Score, passed => Passed, detail => maps:with([score, reason], Verdict)}.
