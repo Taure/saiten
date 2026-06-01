@@ -18,7 +18,7 @@ run(Name, Cases, Target, Scorers, Threshold, Concurrency) ->
     Start = erlang:monotonic_time(millisecond),
     Eval = fun(Case) -> eval_case(Case, Target, Scorers) end,
     Results = pmap(Eval, Cases, max(1, Concurrency)),
-    CaseScores = lists:zipwith(fun(Case, R) -> finalise(Case, R) end, Cases, Results),
+    CaseScores = lists:zipwith(fun finalise/2, Cases, Results),
     DurationMs = erlang:monotonic_time(millisecond) - Start,
     Summary = summarise(CaseScores, Scorers, DurationMs),
     #{
@@ -47,9 +47,9 @@ eval_case(Case0, Target, Scorers) ->
     end.
 
 produce_output(Case, undefined) ->
-    case maps:find(output, Case) of
-        {ok, Output} -> {ok, Output};
-        error -> {error, no_output}
+    case Case of
+        #{output := Output} -> {ok, Output};
+        _ -> {error, no_output}
     end;
 produce_output(Case, Target) when is_function(Target, 1) ->
     try
@@ -104,7 +104,7 @@ mean_case_score(#{scores := Scores}) -> mean([S || #{score := S} <- Scores]).
 
 by_scorer(CaseScores, Scorers) ->
     Mods = lists:uniq([element(1, saiten_scorer:resolve(R)) || R <- Scorers]),
-    maps:from_list([{Mod, scorer_stats(Mod, CaseScores)} || Mod <- Mods]).
+    #{Mod => scorer_stats(Mod, CaseScores) || Mod <- Mods}.
 
 scorer_stats(Mod, CaseScores) ->
     Scores = [
