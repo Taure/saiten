@@ -27,14 +27,25 @@ run(Name, Cases, Target, Scorers, Threshold, Concurrency) ->
         cases => CaseScores,
         summary => Summary,
         threshold => Threshold,
+        dataset_hash => dataset_hash(Cases),
         passed => gate(Summary, Threshold),
         generated_at => erlang:system_time(second)
     }.
+
+dataset_hash(Cases) ->
+    Content = [maps:with([id, input, expected, output, metadata], C) || C <- Cases],
+    integer_to_binary(erlang:phash2(Content, 1 bsl 32), 16).
 
 %% --- per-case evaluation ---
 
 eval_case(Case0, Target, Scorers, Advisory) ->
     Case = ensure_id(Case0),
+    Start = erlang:monotonic_time(microsecond),
+    Result = eval_scored(Case, Target, Scorers, Advisory),
+    Elapsed = erlang:monotonic_time(microsecond) - Start,
+    Result#{duration_ms => Elapsed / 1000}.
+
+eval_scored(Case, Target, Scorers, Advisory) ->
     case produce_output(Case, Target) of
         {ok, Output} ->
             Scored = Case#{output => Output},

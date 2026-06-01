@@ -21,7 +21,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
 ```
 """.
 
--export([run/1, assert_passed/1, compare/3]).
+-export([run/1, assert_passed/1, assert_no_regression/1, compare/3]).
 
 -export_type([
     eval_case/0,
@@ -83,6 +83,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
     id := term(),
     scores := [scored()],
     passed := boolean(),
+    duration_ms => float(),
     output => output(),
     input => term(),
     expected => term(),
@@ -108,6 +109,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
     cases := [case_score()],
     summary := summary(),
     threshold := threshold(),
+    dataset_hash := binary(),
     passed := boolean(),
     generated_at := integer()
 }.
@@ -150,22 +152,49 @@ assert_passed({error, Reason}) ->
     error({saiten_error, Reason}).
 
 -doc """
+Crash when `compare/3` reports a regression or a dataset mismatch; return `ok`
+otherwise. Mirrors `assert_passed/1`: drop it in an EUnit or CT test to gate CI
+on no-regression against a committed baseline.
+""".
+-spec assert_no_regression(ok | {regressed, map()} | {mismatch, map()}) -> ok | no_return().
+assert_no_regression(ok) ->
+    ok;
+assert_no_regression({regressed, Detail}) ->
+    error({saiten_regressed, Detail});
+assert_no_regression({mismatch, Detail}) ->
+    error({saiten_dataset_mismatch, Detail}).
+
+-doc """
 Compare a current scorecard against a baseline.
 
-When the baseline summary carries bootstrap confidence intervals
-(`pass_rate_ci`, `mean_score_ci`, present on any scorecard produced by this
-version), a metric regresses only when the current point estimate falls below
-the *lower* bound of the baseline's interval, minus `tolerance`. This stops
-ordinary run-to-run noise inside the interval from being flagged as a
-regression.
+When both carry a `dataset_hash` (any scorecard produced by this version) and the
+hashes differ, returns `{mismatch, _}` - the comparison would not be
+apples-to-apples, so no regression verdict is issued.
+
+When the baseline summary carries bootstrap confidence intervals (`pass_rate_ci`,
+`mean_score_ci`, present on any scorecard produced by this version), a metric
+regresses only when the current point estimate falls below the *lower* bound of
+the baseline's interval, minus `tolerance`. This stops ordinary run-to-run noise
+inside the interval from being flagged as a regression.
 
 When the baseline has no interval (e.g. a JSON baseline written by an older
 version), it falls back to the point comparison: a regression when the metric
 dropped by more than `tolerance` (default `0.0`).
 """.
 -spec compare(comparable(), comparable(), #{tolerance => float()}) ->
-    ok | {regressed, #{tolerance := float(), deltas := [tuple()]}}.
+    ok | {regressed, #{tolerance := float(), deltas := [tuple()]}} | {mismatch, map()}.
 compare(Baseline, Current, Opts) ->
+    case dataset_match(Baseline, Current) of
+        ok -> compare_metrics(Baseline, Current, Opts);
+        {mismatch, _} = Mismatch -> Mismatch
+    end.
+
+dataset_match(#{dataset_hash := B}, #{dataset_hash := C}) when B =/= C ->
+    {mismatch, #{baseline => B, current => C}};
+dataset_match(_Baseline, _Current) ->
+    ok.
+
+compare_metrics(Baseline, Current, Opts) ->
     Tol = maps:get(tolerance, Opts, 0.0),
     #{summary := BS} = Baseline,
     #{summary := CS} = Current,

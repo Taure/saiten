@@ -66,7 +66,7 @@ ci_value(_K, V) -> V.
 
 from_json(M) when is_map(M) ->
     Summary = maps:get(~"summary", M, #{}),
-    Base = #{
+    BaseSummary = #{
         n => round(num(maps:get(~"n", Summary, 0))),
         n_passed => round(num(maps:get(~"n_passed", Summary, 0))),
         pass_rate => num(maps:get(~"pass_rate", Summary, 0)),
@@ -79,14 +79,18 @@ from_json(M) when is_map(M) ->
         ~"mean_score_ci",
         Summary,
         add_ci(
-            pass_rate_ci, ~"pass_rate_ci", Summary, Base
+            pass_rate_ci, ~"pass_rate_ci", Summary, BaseSummary
         )
     ),
-    #{
+    Comparable = #{
         name => maps:get(~"name", M, unnamed),
         passed => maps:get(~"passed", M, false),
         summary => WithCis
-    }.
+    },
+    case maps:find(~"dataset_hash", M) of
+        {ok, H} when is_binary(H) -> Comparable#{dataset_hash => H};
+        _ -> Comparable
+    end.
 
 add_ci(Key, JsonKey, Summary, Acc) ->
     case maps:find(JsonKey, Summary) of

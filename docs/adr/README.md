@@ -24,3 +24,4 @@ with a new one.
 | [0003](0003-self-consistency.md) | Self-consistency for the judge path |
 | [0004](0004-bootstrap-confidence-intervals.md) | Bootstrap confidence intervals |
 | [0005](0005-per-scorer-gate.md) | Per-scorer thresholds and weighting |
+| [0006](0006-latency-and-dataset-hash.md) | Per-case latency, dataset hash, assert_no_regression/1 |

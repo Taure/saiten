@@ -182,6 +182,78 @@ summary_has_cis_test() ->
     }),
     ?assertMatch(#{pass_rate_ci := {_, _}, mean_score_ci := {_, _}}, S).
 
+%% --- per-case latency ---
+
+per_case_latency_recorded_test() ->
+    {ok, #{cases := Cases}} = saiten:run(#{
+        dataset => cases(),
+        target => good_target(),
+        scorers => [saiten_scorer_exact]
+    }),
+    [?assert(is_number(maps:get(duration_ms, C))) || C <- Cases],
+    [?assert(maps:get(duration_ms, C) >= 0) || C <- Cases].
+
+%% --- dataset hash ---
+
+dataset_hash_in_scorecard_test() ->
+    {ok, SC} = saiten:run(#{
+        dataset => cases(),
+        target => good_target(),
+        scorers => [
+            saiten_scorer_exact
+        ]
+    }),
+    ?assertMatch(#{dataset_hash := H} when is_binary(H), SC).
+
+dataset_hash_stable_test() ->
+    Run = fun() ->
+        {ok, #{dataset_hash := H}} = saiten:run(#{
+            dataset => cases(), target => good_target(), scorers => [saiten_scorer_exact]
+        }),
+        H
+    end,
+    ?assertEqual(Run(), Run()).
+
+dataset_hash_differs_on_content_test() ->
+    {ok, #{dataset_hash := H1}} = saiten:run(#{
+        dataset => cases(), target => good_target(), scorers => [saiten_scorer_exact]
+    }),
+    Other = [#{id => 9, input => ~"1 + 1", expected => ~"2"}],
+    {ok, #{dataset_hash := H2}} = saiten:run(#{
+        dataset => Other, target => good_target(), scorers => [saiten_scorer_exact]
+    }),
+    ?assertNotEqual(H1, H2).
+
+compare_mismatch_on_different_dataset_test() ->
+    Base = #{dataset_hash => ~"AAAA", summary => #{pass_rate => 0.9, mean_score => 0.9}},
+    Cur = #{dataset_hash => ~"BBBB", summary => #{pass_rate => 0.9, mean_score => 0.9}},
+    ?assertMatch(
+        {mismatch, #{baseline := ~"AAAA", current := ~"BBBB"}},
+        saiten:compare(
+            Base, Cur, #{}
+        )
+    ).
+
+compare_ok_on_same_dataset_test() ->
+    Base = #{dataset_hash => ~"AAAA", summary => #{pass_rate => 0.9, mean_score => 0.9}},
+    Cur = #{dataset_hash => ~"AAAA", summary => #{pass_rate => 0.9, mean_score => 0.9}},
+    ?assertEqual(ok, saiten:compare(Base, Cur, #{})).
+
+%% --- assert_no_regression ---
+
+assert_no_regression_ok_test() ->
+    ?assertEqual(ok, saiten:assert_no_regression(ok)).
+
+assert_no_regression_regressed_test() ->
+    ?assertError(
+        {saiten_regressed, _}, saiten:assert_no_regression({regressed, #{deltas => []}})
+    ).
+
+assert_no_regression_mismatch_test() ->
+    ?assertError(
+        {saiten_dataset_mismatch, _}, saiten:assert_no_regression({mismatch, #{}})
+    ).
+
 json_roundtrip_preserves_ci_test() ->
     {ok, SC} = saiten:run(#{
         name => rt,
@@ -195,4 +267,6 @@ json_roundtrip_preserves_ci_test() ->
     ok = saiten_sink_json:write(SC, #{path => Path}),
     {ok, Baseline} = saiten_sink_json:read(Path),
     ?assertMatch(#{summary := #{pass_rate_ci := {_, _}, mean_score_ci := {_, _}}}, Baseline),
+    ?assertEqual(maps:get(dataset_hash, SC), maps:get(dataset_hash, Baseline)),
+    ?assertEqual(ok, saiten:compare(Baseline, SC, #{})),
     file:delete(Path).
