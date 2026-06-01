@@ -49,7 +49,7 @@ and Claude Code transcripts - and gates CI.
 ## Scope - what belongs here
 
 - **In:** the three behaviours; the parallel runner; deterministic scorers
-  (exact, contains, regex, json, numeric); the LLM-as-judge scorer
+  (exact, contains, regex, json, numeric, tool_calls); the LLM-as-judge scorer
   (`saiten_scorer_judge` + the `saiten_judge` behaviour + `saiten_judge_stub`,
   client-agnostic - wrap a `gakudan_llm` backend yourself); dataset loaders
   (terms, json, jsonl); sinks (console, json, JUnit XML); the threshold gate +

@@ -188,6 +188,32 @@ With `epochs > 1` the reduced score decides `passed` against `pass_threshold`.
 This trades API calls for variance reduction. See
 [ADR 0003](adr/0003-self-consistency.md).
 
+## Scoring tool calls
+
+`saiten_scorer_tool_calls` grades an agent's tool-call sequence against an
+expected one, deterministically. A tool call is a normalised map
+`#{name => term(), args => map()}`. saiten reads the actual calls from
+`metadata.tool_calls` and the expected from `metadata.expected_tool_calls` by
+default - it parses no runtime's transcript, so you stay runtime-agnostic by
+normalising into those fields yourself (or point `actual_path`/`expected_path`
+elsewhere).
+
+```erlang
+Case = #{
+    id => 1,
+    output => done,
+    metadata => #{
+        tool_calls => [#{name => ~"search", args => #{q => ~"erlang"}}],
+        expected_tool_calls => [#{name => ~"search", args => #{q => ~"erlang"}}]
+    }
+}.
+
+%% default: unordered, args must match
+saiten_scorer_tool_calls
+%% or with opts:
+{saiten_scorer_tool_calls, #{ordered => true, match_args => false}}
+```
+
 ## Datasets from files
 
 ```erlang

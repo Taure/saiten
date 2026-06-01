@@ -73,6 +73,7 @@ target runs, the scored case also has `output`.
 | `saiten_scorer_regex` | `output` matches `opts.pattern` |
 | `saiten_scorer_json` | `output` is valid JSON with all `opts.required_keys` |
 | `saiten_scorer_numeric` | `output` parses to a number within `opts.min`/`max`/`equals` |
+| `saiten_scorer_tool_calls` | an agent's tool calls match the expected calls (ordered or not, args optional) |
 
 Write your own by implementing the one-callback `saiten_scorer` behaviour.
 
