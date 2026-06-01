@@ -69,10 +69,13 @@ Suite = #{
 ```erlang
 #{
     name         => arithmetic,
-    cases        => [#{id => 1, output => ~"4", passed => true, scores => [...]}, ...],
+    cases        => [#{id => 1, output => ~"4", passed => true, duration_ms => 0.4,
+                       scores => [...]}, ...],
     summary      => #{n => 2, n_passed => 2, pass_rate => 1.0, mean_score => 1.0,
+                      pass_rate_ci => {1.0, 1.0}, mean_score_ci => {1.0, 1.0},
                       by_scorer => #{}, duration_ms => 1},
     threshold    => #{min_pass_rate => 1.0},
+    dataset_hash => ~"1A2B3C4D",
     passed       => true,
     generated_at => 1234567890
 }
@@ -103,6 +106,35 @@ case saiten:compare(Baseline, Current, #{tolerance => 0.02}) of
     {regressed, Detail} -> error({regression, Detail})
 end.
 ```
+
+Every scorecard carries bootstrap confidence intervals (`pass_rate_ci`,
+`mean_score_ci`) on its summary. When the baseline has them, `compare/3` flags a
+regression only when the current metric falls below the baseline interval's
+lower bound (minus `tolerance`), so run-to-run noise inside the interval is not
+flagged. See [ADR 0004](adr/0004-bootstrap-confidence-intervals.md). The
+convenience wrapper `saiten:assert_no_regression/1` mirrors `assert_passed/1`.
+
+## Per-scorer gating and weighting
+
+The default gate fails a case unless every scorer passes. To target individual
+scorers - "format must pass, quality should average 0.7, exact-match is advisory"
+- use `by_scorer` and `weights` in the threshold:
+
+```erlang
+threshold => #{
+    min_pass_rate => 1.0,
+    by_scorer => #{
+        my_format_scorer  => #{min_pass_rate => 1.0},
+        my_quality_scorer => #{min_mean_score => 0.7},
+        saiten_scorer_exact => #{advisory => true}   %% reported, never gates
+    },
+    weights => #{my_quality_scorer => 2.0}            %% weights the composite mean_score
+}
+```
+
+An `advisory` scorer is excluded from the case-pass decision and the per-scorer
+gate; `weights` make `mean_score` (and its CI) a weighted mean. See
+[ADR 0005](adr/0005-per-scorer-gate.md).
 
 ## Grading quality with an LLM judge
 
@@ -161,6 +193,51 @@ b(X) when is_binary(X) -> X.
 A judge that returns `{error, _}` or crashes fails only that case, never the
 run. Keep deterministic scorers for CI gating (free, offline) and reserve the
 judge for the suites where answer quality is the thing under test.
+
+### Self-consistency
+
+A single judge sample is noisy. To stabilise a judge-based gate, run the judge
+several times per case and reduce the scores:
+
+```erlang
+{saiten_scorer_judge, #{
+    judge => my_judge,
+    criteria => ~"factually correct, concise",
+    epochs => 5,
+    reducer => mean,            %% mean | median | majority | fun(([number()]) -> number())
+    pass_threshold => 0.6
+}}
+```
+
+With `epochs > 1` the reduced score decides `passed` against `pass_threshold`.
+This trades API calls for variance reduction. See
+[ADR 0003](adr/0003-self-consistency.md).
+
+## Scoring tool calls
+
+`saiten_scorer_tool_calls` grades an agent's tool-call sequence against an
+expected one, deterministically. A tool call is a normalised map
+`#{name => term(), args => map()}`. saiten reads the actual calls from
+`metadata.tool_calls` and the expected from `metadata.expected_tool_calls` by
+default - it parses no runtime's transcript, so you stay runtime-agnostic by
+normalising into those fields yourself (or point `actual_path`/`expected_path`
+elsewhere).
+
+```erlang
+Case = #{
+    id => 1,
+    output => done,
+    metadata => #{
+        tool_calls => [#{name => ~"search", args => #{q => ~"erlang"}}],
+        expected_tool_calls => [#{name => ~"search", args => #{q => ~"erlang"}}]
+    }
+}.
+
+%% default: unordered, args must match
+saiten_scorer_tool_calls
+%% or with opts:
+{saiten_scorer_tool_calls, #{ordered => true, match_args => false}}
+```
 
 ## Datasets from files
 

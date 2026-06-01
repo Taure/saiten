@@ -21,7 +21,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
 ```
 """.
 
--export([run/1, assert_passed/1, compare/3]).
+-export([run/1, assert_passed/1, assert_no_regression/1, compare/3]).
 
 -export_type([
     eval_case/0,
@@ -31,6 +31,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
     dataset_ref/0,
     sink_ref/0,
     threshold/0,
+    scorer_threshold/0,
     suite/0,
     case_score/0,
     summary/0,
@@ -55,7 +56,18 @@ ok = saiten:assert_passed({ok, Scorecard}).
 -type dataset_ref() :: module() | {module(), map()} | [eval_case()].
 -type sink_ref() :: module() | {module(), map()}.
 
--type threshold() :: #{min_pass_rate => float(), min_mean_score => float()}.
+-type threshold() :: #{
+    min_pass_rate => float(),
+    min_mean_score => float(),
+    by_scorer => #{module() => scorer_threshold()},
+    weights => #{module() => number()}
+}.
+
+-type scorer_threshold() :: #{
+    min_pass_rate => float(),
+    min_mean_score => float(),
+    advisory => boolean()
+}.
 
 -type suite() :: #{
     name => term(),
@@ -71,6 +83,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
     id := term(),
     scores := [scored()],
     passed := boolean(),
+    duration_ms => float(),
     output => output(),
     input => term(),
     expected => term(),
@@ -85,6 +98,8 @@ ok = saiten:assert_passed({ok, Scorecard}).
     n_passed := non_neg_integer(),
     pass_rate := float(),
     mean_score := float(),
+    pass_rate_ci => saiten_stats:ci(),
+    mean_score_ci => saiten_stats:ci(),
     by_scorer := #{module() => map()},
     duration_ms := non_neg_integer()
 }.
@@ -94,6 +109,7 @@ ok = saiten:assert_passed({ok, Scorecard}).
     cases := [case_score()],
     summary := summary(),
     threshold := threshold(),
+    dataset_hash := binary(),
     passed := boolean(),
     generated_at := integer()
 }.
@@ -136,22 +152,68 @@ assert_passed({error, Reason}) ->
     error({saiten_error, Reason}).
 
 -doc """
-Compare a current scorecard against a baseline. Reports a regression when
-`pass_rate` or `mean_score` dropped by more than `tolerance` (default `0.0`).
+Crash when `compare/3` reports a regression or a dataset mismatch; return `ok`
+otherwise. Mirrors `assert_passed/1`: drop it in an EUnit or CT test to gate CI
+on no-regression against a committed baseline.
+""".
+-spec assert_no_regression(ok | {regressed, map()} | {mismatch, map()}) -> ok | no_return().
+assert_no_regression(ok) ->
+    ok;
+assert_no_regression({regressed, Detail}) ->
+    error({saiten_regressed, Detail});
+assert_no_regression({mismatch, Detail}) ->
+    error({saiten_dataset_mismatch, Detail}).
+
+-doc """
+Compare a current scorecard against a baseline.
+
+When both carry a `dataset_hash` (any scorecard produced by this version) and the
+hashes differ, returns `{mismatch, _}` - the comparison would not be
+apples-to-apples, so no regression verdict is issued.
+
+When the baseline summary carries bootstrap confidence intervals (`pass_rate_ci`,
+`mean_score_ci`, present on any scorecard produced by this version), a metric
+regresses only when the current point estimate falls below the *lower* bound of
+the baseline's interval, minus `tolerance`. This stops ordinary run-to-run noise
+inside the interval from being flagged as a regression.
+
+When the baseline has no interval (e.g. a JSON baseline written by an older
+version), it falls back to the point comparison: a regression when the metric
+dropped by more than `tolerance` (default `0.0`).
 """.
 -spec compare(comparable(), comparable(), #{tolerance => float()}) ->
-    ok | {regressed, #{tolerance := float(), deltas := [tuple()]}}.
+    ok | {regressed, #{tolerance := float(), deltas := [tuple()]}} | {mismatch, map()}.
 compare(Baseline, Current, Opts) ->
+    case dataset_match(Baseline, Current) of
+        ok -> compare_metrics(Baseline, Current, Opts);
+        {mismatch, _} = Mismatch -> Mismatch
+    end.
+
+dataset_match(#{dataset_hash := B}, #{dataset_hash := C}) when B =/= C ->
+    {mismatch, #{baseline => B, current => C}};
+dataset_match(_Baseline, _Current) ->
+    ok.
+
+compare_metrics(Baseline, Current, Opts) ->
     Tol = maps:get(tolerance, Opts, 0.0),
-    #{summary := #{pass_rate := BPR, mean_score := BMS}} = Baseline,
-    #{summary := #{pass_rate := CPR, mean_score := CMS}} = Current,
+    #{summary := BS} = Baseline,
+    #{summary := CS} = Current,
     Deltas =
-        [{pass_rate, BPR, CPR} || CPR < BPR - Tol] ++
-            [{mean_score, BMS, CMS} || CMS < BMS - Tol],
+        delta(pass_rate, pass_rate_ci, BS, CS, Tol) ++
+            delta(mean_score, mean_score_ci, BS, CS, Tol),
     case Deltas of
         [] -> ok;
         _ -> {regressed, #{tolerance => Tol, deltas => Deltas}}
     end.
+
+delta(Metric, CiKey, BS, CS, Tol) ->
+    B = maps:get(Metric, BS),
+    C = maps:get(Metric, CS),
+    Floor = lower_bound(maps:get(CiKey, BS, B)),
+    [{Metric, B, C} || C < Floor - Tol].
+
+lower_bound({Lo, _Hi}) -> Lo;
+lower_bound(Point) -> Point.
 
 -spec write_sinks([sink_ref()], scorecard()) -> ok.
 write_sinks(Sinks, Scorecard) ->

@@ -16,35 +16,52 @@ when
     Target :: fun((saiten:eval_case()) -> saiten:output()) | undefined.
 run(Name, Cases, Target, Scorers, Threshold, Concurrency) ->
     Start = erlang:monotonic_time(millisecond),
-    Eval = fun(Case) -> eval_case(Case, Target, Scorers) end,
+    Advisory = advisory_scorers(Threshold),
+    Eval = fun(Case) -> eval_case(Case, Target, Scorers, Advisory) end,
     Results = pmap(Eval, Cases, max(1, Concurrency)),
     CaseScores = lists:zipwith(fun finalise/2, Cases, Results),
     DurationMs = erlang:monotonic_time(millisecond) - Start,
-    Summary = summarise(CaseScores, Scorers, DurationMs),
+    Summary = summarise(CaseScores, Scorers, Threshold, DurationMs),
     #{
         name => Name,
         cases => CaseScores,
         summary => Summary,
         threshold => Threshold,
+        dataset_hash => dataset_hash(Cases),
         passed => gate(Summary, Threshold),
         generated_at => erlang:system_time(second)
     }.
 
+dataset_hash(Cases) ->
+    Content = [maps:with([id, input, expected, output, metadata], C) || C <- Cases],
+    integer_to_binary(erlang:phash2(Content, 1 bsl 32), 16).
+
 %% --- per-case evaluation ---
 
-eval_case(Case0, Target, Scorers) ->
+eval_case(Case0, Target, Scorers, Advisory) ->
     Case = ensure_id(Case0),
+    Start = erlang:monotonic_time(microsecond),
+    Result = eval_scored(Case, Target, Scorers, Advisory),
+    Elapsed = erlang:monotonic_time(microsecond) - Start,
+    Result#{duration_ms => Elapsed / 1000}.
+
+eval_scored(Case, Target, Scorers, Advisory) ->
     case produce_output(Case, Target) of
         {ok, Output} ->
             Scored = Case#{output => Output},
             Scores = [score_one(Ref, Scored) || Ref <- Scorers],
-            Passed = Scores =/= [] andalso lists:all(fun(#{passed := P}) -> P end, Scores),
+            Gating = [S || #{scorer := M} = S <- Scores, not lists:member(M, Advisory)],
+            Passed = Gating =/= [] andalso lists:all(fun(#{passed := P}) -> P end, Gating),
             Base = base(Scored),
             Base#{scores => Scores, passed => Passed};
         {error, Reason} ->
             Base = base(Case),
             Base#{scores => [], passed => false, error => Reason}
     end.
+
+advisory_scorers(Threshold) ->
+    ByScorer = maps:get(by_scorer, Threshold, #{}),
+    [Mod || Mod := Cfg <- ByScorer, maps:get(advisory, Cfg, false)].
 
 produce_output(Case, undefined) ->
     case Case of
@@ -87,20 +104,41 @@ finalise(Case, {error, Reason}) ->
 
 %% --- summary + gate ---
 
-summarise(CaseScores, Scorers, DurationMs) ->
+summarise(CaseScores, Scorers, Threshold, DurationMs) ->
     N = length(CaseScores),
     NPassed = length([1 || #{passed := true} <- CaseScores]),
+    Passes = [pass_indicator(C) || C <- CaseScores],
+    Weights = maps:get(weights, Threshold, #{}),
+    CaseMeans = [mean_case_score(C, Weights) || C <- CaseScores],
     #{
         n => N,
         n_passed => NPassed,
         pass_rate => ratio(NPassed, N),
-        mean_score => mean([mean_case_score(C) || C <- CaseScores]),
+        mean_score => mean(CaseMeans),
+        pass_rate_ci => saiten_stats:bootstrap_ci(Passes),
+        mean_score_ci => saiten_stats:bootstrap_ci(CaseMeans),
         by_scorer => by_scorer(CaseScores, Scorers),
         duration_ms => DurationMs
     }.
 
-mean_case_score(#{scores := []}) -> 0.0;
-mean_case_score(#{scores := Scores}) -> mean([S || #{score := S} <- Scores]).
+pass_indicator(#{passed := true}) -> 1.0;
+pass_indicator(_) -> 0.0.
+
+mean_case_score(#{scores := []}, _Weights) ->
+    0.0;
+mean_case_score(#{scores := Scores}, Weights) when map_size(Weights) =:= 0 ->
+    mean([S || #{score := S} <- Scores]);
+mean_case_score(#{scores := Scores}, Weights) ->
+    weighted_mean(Scores, Weights).
+
+weighted_mean(Scores, Weights) ->
+    Pairs = [{maps:get(Mod, Weights, 1.0), V} || #{scorer := Mod, score := V} <- Scores],
+    Total = lists:sum([W || {W, _} <- Pairs]),
+    case Total of
+        +0.0 -> 0.0;
+        0 -> 0.0;
+        _ -> lists:sum([W * V || {W, V} <- Pairs]) / Total
+    end.
 
 by_scorer(CaseScores, Scorers) ->
     Mods = lists:uniq([element(1, saiten_scorer:resolve(R)) || R <- Scorers]),
@@ -120,9 +158,27 @@ scorer_stats(Mod, CaseScores) ->
         mean_score => mean([V || #{score := V} <- Scores])
     }.
 
-gate(#{pass_rate := PR, mean_score := MS}, Threshold) ->
+gate(#{pass_rate := PR, mean_score := MS} = Summary, Threshold) ->
     MinPR = maps:get(min_pass_rate, Threshold, 1.0),
     MinMS = maps:get(min_mean_score, Threshold, undefined),
+    PR >= MinPR andalso
+        (MinMS =:= undefined orelse MS >= MinMS) andalso
+        by_scorer_gate(Summary, Threshold).
+
+by_scorer_gate(#{by_scorer := Stats}, Threshold) ->
+    Configs = maps:get(by_scorer, Threshold, #{}),
+    lists:all(
+        fun({Mod, Cfg}) -> scorer_gate(maps:get(Mod, Stats, undefined), Cfg) end,
+        maps:to_list(Configs)
+    ).
+
+scorer_gate(_Stats, #{advisory := true}) ->
+    true;
+scorer_gate(undefined, _Cfg) ->
+    true;
+scorer_gate(#{pass_rate := PR, mean_score := MS}, Cfg) ->
+    MinPR = maps:get(min_pass_rate, Cfg, 0.0),
+    MinMS = maps:get(min_mean_score, Cfg, undefined),
     PR >= MinPR andalso (MinMS =:= undefined orelse MS >= MinMS).
 
 mean([]) -> 0.0;

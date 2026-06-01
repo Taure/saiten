@@ -33,8 +33,8 @@ and Claude Code transcripts - and gates CI.
 
 ## Design pillars
 
-- **Primitives, not a framework.** Three behaviours (scorer, dataset, sink) and
-  a parallel runner.
+- **Primitives, not a framework.** Four behaviours (scorer, judge, dataset,
+  sink) and a parallel runner.
 - **Runtime-agnostic.** A case is `#{input, output, expected, metadata}`. saiten
   grades any output - a gakudan run, a raw API call, or a recorded transcript
   (including Claude Code sessions). It is not tied to any agent runtime.
@@ -49,11 +49,11 @@ and Claude Code transcripts - and gates CI.
 ## Scope - what belongs here
 
 - **In:** the three behaviours; the parallel runner; deterministic scorers
-  (exact, contains, regex, json, numeric); the LLM-as-judge scorer
+  (exact, contains, regex, json, numeric, tool_calls); the LLM-as-judge scorer
   (`saiten_scorer_judge` + the `saiten_judge` behaviour + `saiten_judge_stub`,
   client-agnostic - wrap a `gakudan_llm` backend yourself); dataset loaders
-  (terms, json, jsonl); sinks (console, json); the threshold gate + baseline
-  comparison.
+  (terms, json, jsonl); sinks (console, json, JUnit XML); the threshold gate +
+  baseline comparison.
 - **Out (deferred):** audit-grade hash-chained scorecards; telemetry; YAML
   datasets (needs a dep); embedding/semantic similarity.
 - **Out forever:** anything that warps the library for a single consumer, or a
@@ -87,8 +87,8 @@ rebar3 ex_doc       # fix any new warnings
 
 ## Extension points (behaviours)
 
-`saiten_scorer`, `saiten_dataset`, `saiten_sink`. Implement one in your own
-module and pass it via the suite; the built-ins are the reference
+`saiten_scorer`, `saiten_judge`, `saiten_dataset`, `saiten_sink`. Implement one
+in your own module and pass it via the suite; the built-ins are the reference
 implementations.
 
 ## Decisions live in ADRs

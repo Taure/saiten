@@ -57,7 +57,7 @@ A **suite** wires together:
 | `dataset` | where cases come from - a `saiten_dataset` ref or an inline `[case()]` |
 | `target` | optional `fun((case()) -> output())`; the system under test. If omitted, each case must already carry `output` |
 | `scorers` | a list of `saiten_scorer` refs run against every case |
-| `threshold` | the gate: `min_pass_rate` and/or `min_mean_score` |
+| `threshold` | the gate: `min_pass_rate`, `min_mean_score`, per-scorer `by_scorer` thresholds (incl. `advisory`), and scorer `weights` |
 | `concurrency` | max cases in flight (default: schedulers online) |
 | `sinks` | optional list of `saiten_sink` refs the scorecard is written to after the run |
 
@@ -73,6 +73,7 @@ target runs, the scored case also has `output`.
 | `saiten_scorer_regex` | `output` matches `opts.pattern` |
 | `saiten_scorer_json` | `output` is valid JSON with all `opts.required_keys` |
 | `saiten_scorer_numeric` | `output` parses to a number within `opts.min`/`max`/`equals` |
+| `saiten_scorer_tool_calls` | an agent's tool calls match the expected calls (ordered or not, args optional) |
 
 Write your own by implementing the one-callback `saiten_scorer` behaviour.
 
@@ -96,7 +97,8 @@ zero-dependency guarantee.
 - Datasets: `saiten_dataset_terms` (inline), `saiten_dataset_json` (a JSON array
   or `.jsonl` file, one case per line).
 - Sinks: `saiten_sink_console` (summary to stdout), `saiten_sink_json` (write
-  the scorecard as JSON - the baseline format for `saiten:compare/3`).
+  the scorecard as JSON - the baseline format for `saiten:compare/3`),
+  `saiten_sink_junit` (JUnit XML for CI test reports).
 
 ## Roadmap
 
