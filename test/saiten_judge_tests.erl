@@ -48,8 +48,10 @@ judge_error_is_failed_score_test() ->
 
 judge_reason_in_detail_test() ->
     Ref = stub(#{score => 1.0, passed => true, reason => ~"clear and correct"}),
-    #{detail := Detail} = saiten_scorer_judge:score(#{output => ~"x"}, #{judge => Ref}),
-    ?assertEqual(~"clear and correct", maps:get(reason, Detail)).
+    ?assertMatch(
+        #{detail := #{reason := ~"clear and correct"}},
+        saiten_scorer_judge:score(#{output => ~"x"}, #{judge => Ref})
+    ).
 
 %% --- end-to-end through the runner ---
 

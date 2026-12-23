@@ -55,11 +55,28 @@ escapes_special_chars_test() ->
             #{
                 id => ~"<x>",
                 passed => false,
-                scores => [#{scorer => saiten_scorer_exact, passed => false, detail => ~"a<b>&\"c"}]
+                scores => [
+                    #{
+                        scorer => saiten_scorer_exact,
+                        score => 0.0,
+                        passed => false,
+                        detail => ~"a<b>&\"c"
+                    }
+                ]
             }
         ],
-        summary => #{n => 1, n_passed => 0, duration_ms => 0},
-        passed => false
+        summary => #{
+            n => 1,
+            n_passed => 0,
+            pass_rate => 0.0,
+            mean_score => 0.0,
+            by_scorer => #{},
+            duration_ms => 0
+        },
+        threshold => #{},
+        dataset_hash => ~"",
+        passed => false,
+        generated_at => 0
     },
     Xml = saiten_sink_junit:render(SC),
     ?assertMatch({_, _}, binary:match(Xml, ~"name=\"a&amp;b\"")),
