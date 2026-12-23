@@ -26,22 +26,23 @@ score(Case, Opts) ->
 to_number(N) when is_number(N) ->
     {ok, N};
 to_number(B) when is_binary(B) ->
-    try
-        {ok, parse(string:trim(B))}
-    catch
-        _:_ -> error
+    case unicode:characters_to_list(B) of
+        Str when is_list(Str) -> parse(string:trim(Str));
+        _ -> error
     end;
 to_number(_) ->
     error.
 
-parse(B) ->
-    Str = unicode:characters_to_list(B),
+parse(Str) ->
     case string:to_float(Str) of
-        {F, []} ->
-            F;
-        _ ->
-            {I, []} = string:to_integer(Str),
-            I
+        {F, []} when is_float(F) -> {ok, F};
+        _ -> parse_integer(Str)
+    end.
+
+parse_integer(Str) ->
+    case string:to_integer(Str) of
+        {I, []} when is_integer(I) -> {ok, I};
+        _ -> error
     end.
 
 in_range(N, Opts) ->

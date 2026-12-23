@@ -106,3 +106,21 @@ numeric_not_a_number_test() ->
     ?assertMatch(
         #{passed := false}, saiten_scorer_numeric:score(#{output => ~"abc"}, #{equals => 1})
     ).
+
+numeric_trailing_garbage_test() ->
+    ?assertMatch(
+        #{passed := false, detail := #{error := not_a_number}},
+        saiten_scorer_numeric:score(#{output => ~"1.5abc"}, #{equals => 1.5})
+    ).
+
+numeric_invalid_utf8_test() ->
+    ?assertMatch(
+        #{passed := false, detail := #{error := not_a_number}},
+        saiten_scorer_numeric:score(#{output => <<255, 254>>}, #{equals => 1})
+    ).
+
+numeric_trimmed_float_test() ->
+    ?assertMatch(
+        #{passed := true, detail := #{value := 2.5}},
+        saiten_scorer_numeric:score(#{output => ~" 2.5\n"}, #{equals => 2.5})
+    ).

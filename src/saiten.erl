@@ -36,7 +36,8 @@ ok = saiten:assert_passed({ok, Scorecard}).
     case_score/0,
     summary/0,
     scorecard/0,
-    comparable/0
+    comparable/0,
+    comparable_summary/0
 ]).
 
 -type eval_case() :: #{
@@ -114,7 +115,15 @@ ok = saiten:assert_passed({ok, Scorecard}).
     generated_at := integer()
 }.
 
--type comparable() :: #{summary := summary(), _ => _}.
+-type comparable() :: #{summary := comparable_summary(), dataset_hash => binary(), _ => _}.
+
+-type comparable_summary() :: #{
+    pass_rate := float(),
+    mean_score := float(),
+    pass_rate_ci => saiten_stats:ci(),
+    mean_score_ci => saiten_stats:ci(),
+    _ => _
+}.
 
 -doc """
 Run a suite. Returns `{ok, Scorecard}` for any completed run (whether or not it
