@@ -43,7 +43,7 @@ A scorer is one callback:
 -export([score/2]).
 
 score(#{output := Out, expected := Exp}, _Opts) ->
-    Passed = my_check(Out, Exp),
+    Passed = my_checks:check(Out, Exp),
     #{score => case Passed of true -> 1.0; false -> 0.0 end, passed => Passed}.
 ```
 
