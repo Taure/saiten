@@ -8,6 +8,7 @@ recorded; it never takes down the run.
 
 -export([run/6]).
 
+-doc false.
 -spec run(
     term(), [saiten:eval_case()], Target, [saiten:scorer_ref()], saiten:threshold(), pos_integer()
 ) ->

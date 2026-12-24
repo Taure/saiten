@@ -11,6 +11,7 @@ Behaviour for scorers. A scorer grades one scored case (a case with its
 
 -export([resolve/1, run/2, bool/1, bool/2]).
 
+-doc "Grade a scored case. `Opts` comes from the scorer reference, `#{}` when bare.".
 -callback score(saiten:eval_case(), Opts :: map()) -> saiten:score().
 
 -doc "Normalise a scorer reference to `{Module, Opts}`.".

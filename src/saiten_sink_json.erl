@@ -13,6 +13,7 @@ Opts:
 
 -export([write/2, read/1]).
 
+-doc false.
 -spec write(saiten:scorecard(), map()) -> ok | {error, term()}.
 write(Scorecard, Opts) ->
     Path = maps:get(path, Opts),

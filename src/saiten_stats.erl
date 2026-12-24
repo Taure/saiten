@@ -16,8 +16,13 @@ gate stable across runs.
 
 -export_type([ci/0, opts/0]).
 
+-doc "A confidence interval as `{Lo, Hi}`.".
 -type ci() :: {Lo :: float(), Hi :: float()}.
 
+-doc """
+Bootstrap options: `resamples` (default `1000`), `confidence` (default `0.95`)
+and the `rand` `seed` (default `{1, 2, 3}`).
+""".
 -type opts() :: #{
     resamples => pos_integer(),
     confidence => float(),

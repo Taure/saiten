@@ -9,6 +9,7 @@ Opts:
 
 -export([load/1]).
 
+-doc false.
 -spec load(map()) -> {ok, [saiten:eval_case()]}.
 load(Opts) ->
     {ok, maps:get(cases, Opts, [])}.

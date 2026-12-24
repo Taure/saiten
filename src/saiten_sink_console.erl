@@ -4,6 +4,7 @@
 
 -export([write/2]).
 
+-doc false.
 -spec write(saiten:scorecard(), map()) -> ok.
 write(#{name := Name, summary := S, passed := Passed}, _Opts) ->
     #{n := N, n_passed := NP, pass_rate := PR, mean_score := MS, duration_ms := Ms} = S,

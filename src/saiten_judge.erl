@@ -15,6 +15,7 @@ that wraps a `gakudan_llm` backend.
 
 -export_type([request/0, verdict/0, ref/0]).
 
+-doc "What a judge sees: the case `input`, `output` and `expected`, and the scorer's `criteria`.".
 -type request() :: #{
     input => term(),
     output => term(),
@@ -22,10 +23,17 @@ that wraps a `gakudan_llm` backend.
     criteria => binary()
 }.
 
+-doc """
+A judge result: a `score`, an optional `passed` and an optional `reason`. When
+`passed` is absent, `saiten_scorer_judge` compares `score` with its
+`pass_threshold`.
+""".
 -type verdict() :: #{score := number(), passed => boolean(), reason => binary()}.
 
+-doc "A judge module, bare or as `{Module, Opts}`.".
 -type ref() :: module() | {module(), map()}.
 
+-doc "Judge one request. `Opts` comes from the judge reference.".
 -callback judge(request(), Opts :: map()) -> {ok, verdict()} | {error, term()}.
 
 -doc "Normalise a judge reference to `{Module, Opts}`.".

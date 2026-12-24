@@ -7,6 +7,7 @@ list of cases, which `load/1` returns directly.
 
 -export([load/1]).
 
+-doc "Return the cases for a suite. `Opts` comes from the dataset reference, `#{}` when bare.".
 -callback load(Opts :: map()) -> {ok, [saiten:eval_case()]} | {error, term()}.
 
 -doc "Load cases from a dataset reference or an inline list of cases.".

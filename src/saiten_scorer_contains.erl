@@ -11,6 +11,25 @@ Opts:
 
 -export([score/2]).
 
+-doc """
+Score a case: passes when the binary `output` contains the needle. A
+non-binary `output` fails.
+
+```erlang
+1> saiten_scorer_contains:score(
+  #{output => ~"The answer is 42.", expected => ~"42"}, #{}).
+#{detail => #{needle => <<"42">>},
+  score => 1.0,passed => true}
+2> saiten_scorer_contains:score(
+  #{output => ~"Hello World"},
+  #{substring => ~"world", ignore_case => true}).
+#{detail => #{needle => <<"world">>},
+  score => 1.0,passed => true}
+3> saiten_scorer_contains:score(#{output => 42, expected => ~"42"}, #{}).
+#{detail => #{error => not_a_binary,got => 42},
+  score => 0.0,passed => false}
+```
+""".
 -spec score(saiten:eval_case(), map()) -> saiten:score().
 score(Case, Opts) ->
     Needle = maps:get(substring, Opts, maps:get(expected, Case, ~"")),

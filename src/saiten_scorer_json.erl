@@ -10,6 +10,23 @@ Opts:
 
 -export([score/2]).
 
+-doc """
+Score a case: passes when `output` is a binary holding valid JSON with every
+required key.
+
+```erlang
+1> saiten_scorer_json:score(#{output => ~"{\"name\": \"saiten\"}"}, #{required_keys => [~"name"]}).
+#{detail => #{missing => []},score => 1.0,passed => true}
+2> saiten_scorer_json:score(
+  #{output => ~"{\"name\": \"saiten\"}"},
+  #{required_keys => [~"name", ~"version"]}).
+#{detail => #{missing => [<<"version">>]},
+  score => 0.0,passed => false}
+3> saiten_scorer_json:score(#{output => ~"not json"}, #{}).
+#{detail => #{error => invalid_json},
+  score => 0.0,passed => false}
+```
+""".
 -spec score(saiten:eval_case(), map()) -> saiten:score().
 score(Case, Opts) ->
     Required = maps:get(required_keys, Opts, []),

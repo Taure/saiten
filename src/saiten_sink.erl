@@ -6,6 +6,7 @@ Behaviour for scorecard sinks. `write/2` is given a completed scorecard and the
 
 -export([write/2]).
 
+-doc "Persist or report a completed scorecard. `Opts` comes from the sink reference, `#{}` when bare.".
 -callback write(saiten:scorecard(), Opts :: map()) -> ok | {error, term()}.
 
 -doc "Write a scorecard via a sink reference.".

@@ -13,6 +13,7 @@ Opts:
 
 -define(FIELDS, [id, input, expected, output, metadata]).
 
+-doc false.
 -spec load(map()) -> {ok, [saiten:eval_case()]} | {error, term()}.
 load(Opts) ->
     Path = maps:get(path, Opts),

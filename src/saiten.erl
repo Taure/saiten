@@ -40,6 +40,11 @@ ok = saiten:assert_passed({ok, Scorecard}).
     comparable_summary/0
 ]).
 
+-doc """
+One eval case. The target reads `input` and its result fills `output`; scorers
+compare `output` against `expected`. `metadata` carries anything else a scorer
+needs, such as tool calls. A case without `id` gets a unique integer.
+""".
 -type eval_case() :: #{
     id => term(),
     input => term(),
@@ -49,14 +54,25 @@ ok = saiten:assert_passed({ok, Scorecard}).
     term() => term()
 }.
 
+-doc "Whatever the target returns for a case. Each scorer decides which shapes it accepts.".
 -type output() :: term().
 
+-doc "A scorer result: `score` in `0.0..1.0`, `passed`, and an optional `detail`.".
 -type score() :: #{score := number(), passed := boolean(), detail => term()}.
 
+-doc "A `saiten_scorer` module, bare or as `{Module, Opts}`.".
 -type scorer_ref() :: module() | {module(), map()}.
+-doc "A `saiten_dataset` module, bare or as `{Module, Opts}`, or an inline list of cases.".
 -type dataset_ref() :: module() | {module(), map()} | [eval_case()].
+-doc "A `saiten_sink` module, bare or as `{Module, Opts}`.".
 -type sink_ref() :: module() | {module(), map()}.
 
+-doc """
+The suite gate. `pass_rate` must reach `min_pass_rate` (default `1.0`) and,
+when given, `mean_score` must reach `min_mean_score`. `by_scorer` adds a gate
+per scorer module; `weights` makes `mean_score` a weighted mean across scorers
+(default weight `1.0`).
+""".
 -type threshold() :: #{
     min_pass_rate => float(),
     min_mean_score => float(),
@@ -64,12 +80,22 @@ ok = saiten:assert_passed({ok, Scorecard}).
     weights => #{module() => number()}
 }.
 
+-doc """
+The gate for one scorer module: its own `min_pass_rate` (default `0.0`) and
+optional `min_mean_score`. An `advisory` scorer is reported but excluded from the
+case-pass decision and from the gate.
+""".
 -type scorer_threshold() :: #{
     min_pass_rate => float(),
     min_mean_score => float(),
     advisory => boolean()
 }.
 
+-doc """
+A suite for `run/1`. Without a `target`, each case must already carry its
+`output`. `threshold` defaults to `#{min_pass_rate => 1.0}` and `concurrency` to
+the number of online schedulers.
+""".
 -type suite() :: #{
     name => term(),
     dataset := dataset_ref(),
@@ -80,6 +106,11 @@ ok = saiten:assert_passed({ok, Scorecard}).
     sinks => [sink_ref()]
 }.
 
+-doc """
+The result for one case: every scorer result, whether the case passed, and its
+latency. `error` is set when no output was produced, for example when the
+target crashed.
+""".
 -type case_score() :: #{
     id := term(),
     scores := [scored()],
@@ -92,8 +123,13 @@ ok = saiten:assert_passed({ok, Scorecard}).
     error => term()
 }.
 
+-doc "One scorer result inside a `t:case_score/0`, tagged with the scorer module.".
 -type scored() :: #{scorer := module(), score := number(), passed := boolean(), detail => term()}.
 
+-doc """
+Aggregates over all cases: counts, `pass_rate`, `mean_score`, their bootstrap
+confidence intervals, per-scorer stats, and the run duration in milliseconds.
+""".
 -type summary() :: #{
     n := non_neg_integer(),
     n_passed := non_neg_integer(),
@@ -105,6 +141,11 @@ ok = saiten:assert_passed({ok, Scorecard}).
     duration_ms := non_neg_integer()
 }.
 
+-doc """
+The result of `run/1`. `passed` is the threshold verdict; `dataset_hash`
+identifies the cases so `compare/3` can refuse a mismatched baseline;
+`generated_at` is in Unix seconds.
+""".
 -type scorecard() :: #{
     name := term(),
     cases := [case_score()],
@@ -115,8 +156,10 @@ ok = saiten:assert_passed({ok, Scorecard}).
     generated_at := integer()
 }.
 
+-doc "The subset of a scorecard that `compare/3` reads. `saiten_sink_json:read/1` returns one.".
 -type comparable() :: #{summary := comparable_summary(), dataset_hash => binary(), _ => _}.
 
+-doc "The subset of a `t:summary/0` that `compare/3` reads.".
 -type comparable_summary() :: #{
     pass_rate := float(),
     mean_score := float(),
