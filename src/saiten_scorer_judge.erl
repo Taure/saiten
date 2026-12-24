@@ -21,6 +21,28 @@ Opts:
 
 -export([score/2]).
 
+-doc """
+Score a case with the configured judge. A judge error fails the case with
+`{judge_error, Reason}` as the detail. The examples use `saiten_judge_stub`.
+
+```erlang
+1> saiten_scorer_judge:score(
+  #{input => ~"2 + 2", output => ~"4"},
+  #{judge => {saiten_judge_stub, #{verdict => #{score => 0.8, reason => ~"close enough"}}}}).
+#{detail => #{reason => <<"close enough">>,score => 0.8},
+  score => 0.8,passed => true}
+2> saiten_scorer_judge:score(
+  #{output => ~"4"},
+  #{judge => {saiten_judge_stub, #{error => timeout}}}).
+#{detail => {judge_error,timeout},
+  score => 0.0,passed => false}
+3> saiten_scorer_judge:score(#{output => ~"4"}, #{judge => saiten_judge_stub, epochs => 3}).
+#{detail =>
+      #{epochs => 3,reducer => mean,n_ok => 3,n_error => 0,
+        scores => [1.0,1.0,1.0]},
+  score => 1.0,passed => true}
+```
+""".
 -spec score(saiten:eval_case(), map()) -> saiten:score().
 score(Case, Opts) ->
     Request = #{

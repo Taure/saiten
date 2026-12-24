@@ -12,6 +12,20 @@ Opts (all optional; all given bounds must hold):
 
 -export([score/2]).
 
+-doc """
+Score a case: passes when `output`, a number or a binary holding one, satisfies
+every given bound.
+
+```erlang
+1> saiten_scorer_numeric:score(#{output => ~" 3.14 "}, #{equals => 3.14159, tolerance => 0.01}).
+#{detail => #{value => 3.14},score => 1.0,passed => true}
+2> saiten_scorer_numeric:score(#{output => ~"12"}, #{min => 0, max => 10}).
+#{detail => #{value => 12},score => 0.0,passed => false}
+3> saiten_scorer_numeric:score(#{output => ~"many"}, #{}).
+#{detail => #{error => not_a_number,got => <<"many">>},
+  score => 0.0,passed => false}
+```
+""".
 -spec score(saiten:eval_case(), map()) -> saiten:score().
 score(Case, Opts) ->
     case to_number(maps:get(output, Case, undefined)) of

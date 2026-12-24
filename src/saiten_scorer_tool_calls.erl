@@ -27,8 +27,35 @@ Opts:
 
 -export_type([tool_call/0]).
 
+-doc "A normalised tool call. A bare term in a call list is read as a name with no args.".
 -type tool_call() :: #{name := term(), args => map(), term() => term()}.
 
+-doc """
+Score a case: passes when the actual tool calls match the expected ones. The
+detail carries both lists after normalisation.
+
+```erlang
+1> saiten_scorer_tool_calls:score(
+  #{metadata => #{tool_calls => [search, fetch], expected_tool_calls => [fetch, search]}},
+  #{match_args => false}).
+#{detail =>
+      #{ordered => false,
+        expected => [#{name => fetch},#{name => search}],
+        actual => [#{name => search},#{name => fetch}],
+        match_args => false},
+  score => 1.0,passed => true}
+2> saiten_scorer_tool_calls:score(
+  #{},
+  #{actual => [search, fetch], expected => [fetch, search],
+    ordered => true, match_args => false}).
+#{detail =>
+      #{ordered => true,
+        expected => [#{name => fetch},#{name => search}],
+        actual => [#{name => search},#{name => fetch}],
+        match_args => false},
+  score => 0.0,passed => false}
+```
+""".
 -spec score(saiten:eval_case(), map()) -> saiten:score().
 score(Case, Opts) ->
     Actual = resolve(actual, actual_path, [metadata, tool_calls], Case, Opts),

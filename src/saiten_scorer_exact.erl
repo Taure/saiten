@@ -10,6 +10,24 @@ Opts:
 
 -export([score/2]).
 
+-doc """
+Score a case: passes when `output` equals `expected` after the configured
+transforms.
+
+```erlang
+1> saiten_scorer_exact:score(#{output => ~"4", expected => ~"4"}, #{}).
+#{detail => #{expected => <<"4">>,got => <<"4">>},
+  score => 1.0,passed => true}
+2> saiten_scorer_exact:score(
+  #{output => ~" Paris\n", expected => ~"paris"},
+  #{trim => true, ignore_case => true}).
+#{detail => #{expected => <<"paris">>,got => <<" Paris\n">>},
+  score => 1.0,passed => true}
+3> saiten_scorer_exact:score(#{output => ~"5", expected => ~"4"}, #{}).
+#{detail => #{expected => <<"4">>,got => <<"5">>},
+  score => 0.0,passed => false}
+```
+""".
 -spec score(saiten:eval_case(), map()) -> saiten:score().
 score(Case, Opts) ->
     Out = maps:get(output, Case, undefined),

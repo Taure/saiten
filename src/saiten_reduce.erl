@@ -13,6 +13,7 @@ deterministic-style judge emits.
 
 -export_type([reducer/0]).
 
+-doc "How to collapse repeated scores: `mean`, `median`, `majority`, or a fun.".
 -type reducer() :: mean | median | majority | fun(([number()]) -> number()).
 
 -doc "Reduce a non-empty list of scores with the given reducer.".

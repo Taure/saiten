@@ -11,6 +11,7 @@ Opts:
 
 -export([judge/2]).
 
+-doc false.
 -spec judge(saiten_judge:request(), map()) -> {ok, saiten_judge:verdict()} | {error, term()}.
 judge(_Request, #{error := Reason}) ->
     {error, Reason};
